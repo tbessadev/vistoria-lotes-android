@@ -10,7 +10,7 @@ App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **
 - **Rascunho ou concluída**: "Salvar rascunho" fica só no celular; "Concluir" coloca na fila de envio.
 - **PDF de cada vistoria**: botão "PDF" na tela da vistoria gera um relatório com todos os dados e fotos, para abrir ou compartilhar (WhatsApp, e-mail, Drive).
 - **Tema claro ou escuro** (ou automático, seguindo o celular), em Configurações.
-- **Tela de abertura animada** com a logo da UFC, a logo do app, créditos e versão.
+- **Tela de abertura animada** com as logos da UFC (Departamento de Geografia) e do INCRA, a logo do app, créditos e versão.
 - **Sincronização automática** quando volta a internet (opção de enviar só pelo Wi‑Fi). Se a vistoria for editada depois de enviada, a linha da planilha é atualizada (não duplica).
 
 ## Instalar no celular
@@ -40,9 +40,9 @@ Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha
 
 > Ao alterar o script depois, use **Implantar > Gerenciar implantações > Editar > Nova versão** para manter o mesmo URL.
 
-## Trocar a logo da UFC
+## Logos
 
-A tela de abertura usa um espaço reservado em `app/src/main/res/drawable/logo_ufc.xml`. Para usar a logo oficial, apague esse arquivo e coloque a imagem como `app/src/main/res/drawable/logo_ufc.png` (fundo transparente, cerca de 512 px).
+As logos da UFC e do INCRA ficam em `app/src/main/res/drawable-nodpi/` (`logo_ufc.png` e `logo_incra.png`). Para trocar, substitua os arquivos mantendo os nomes.
 
 ## Dados pessoais (LGPD)
 

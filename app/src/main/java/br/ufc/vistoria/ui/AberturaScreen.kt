@@ -16,8 +16,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -94,20 +97,36 @@ fun AberturaScreen(concluir: () -> Unit) {
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Logo da UFC
+            // Logos institucionais: UFC (Departamento de Geografia) e INCRA
             Surface(
                 shape = RoundedCornerShape(20.dp), color = Color.White,
-                modifier = Modifier.padding(top = 24.dp).alpha(ufc.value).scale(0.8f + 0.2f * ufc.value),
+                modifier = Modifier.padding(top = 16.dp).alpha(ufc.value).scale(0.85f + 0.15f * ufc.value),
             ) {
-                Image(
-                    painterResource(R.drawable.logo_ufc), contentDescription = "Universidade Federal do Ceará",
-                    modifier = Modifier.padding(12.dp).size(72.dp),
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painterResource(R.drawable.logo_ufc), contentDescription = "Universidade Federal do Ceará",
+                            modifier = Modifier.height(56.dp).aspectRatio(900f / 398f),
+                        )
+                        Box(
+                            Modifier.padding(horizontal = 14.dp).width(1.dp).height(52.dp)
+                                .background(Color(0xFFBDBDBD)),
+                        )
+                        Image(
+                            painterResource(R.drawable.logo_incra), contentDescription = "INCRA",
+                            modifier = Modifier.height(56.dp).aspectRatio(534f / 400f),
+                        )
+                    }
+                    Text(
+                        "Departamento de Geografia", color = Color(0xFF1E3F1E),
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
             }
-            Text(
-                "Universidade Federal do Ceará", color = Color.White.copy(alpha = 0.85f),
-                fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).alpha(ufc.value),
-            )
 
             Spacer(Modifier.weight(1f))
 

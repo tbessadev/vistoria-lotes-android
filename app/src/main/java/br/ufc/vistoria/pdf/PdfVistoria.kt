@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import br.ufc.vistoria.BuildConfig
+import br.ufc.vistoria.R
 import br.ufc.vistoria.data.Cpf
 import br.ufc.vistoria.data.Foto
 import br.ufc.vistoria.data.Listas
@@ -32,6 +33,7 @@ object PdfVistoria {
         val doc = PdfDocument()
         val e = Escritor(doc, v)
 
+        e.logos(context)
         e.titulo("Relatório de vistoria de lote")
         e.linha("Lote ${v.numeroLote}" + (if (v.nomeLote.isNotBlank()) " · ${v.nomeLote}" else ""), 14f, negrito = true)
         if (v.assentamento.isNotBlank()) e.linha(v.assentamento, 12f)
@@ -112,7 +114,7 @@ object PdfVistoria {
             ph.color = VERDE
             c.drawRect(0f, 0f, W.toFloat(), 28f, ph)
             ph.color = 0xFFFFFFFF.toInt(); ph.textSize = 10f; ph.typeface = Typeface.DEFAULT_BOLD
-            c.drawText("Vistoria de Lotes · UFC", M, 18f, ph)
+            c.drawText("Vistoria de Lotes · UFC / Departamento de Geografia", M, 18f, ph)
             val dir = "Lote ${v.numeroLote}"
             c.drawText(dir, W - M - ph.measureText(dir), 18f, ph)
             y = 56f
@@ -124,6 +126,29 @@ object PdfVistoria {
             c.drawText("Gerado pelo app Vistoria de Lotes v${BuildConfig.VERSION_NAME} em ${fmt.format(Date())}", M, H - 20f, ph)
             val t = "Página $n"
             c.drawText(t, W - M - ph.measureText(t), H - 20f, ph)
+        }
+
+        /** Logos da UFC e do INCRA no topo da primeira página. */
+        fun logos(context: Context) {
+            val alt = 40f
+            fun desenhar(res: Int, direita: Boolean) {
+                val b = BitmapFactory.decodeResource(context.resources, res) ?: return
+                val w = alt * b.width / b.height
+                val x = if (direita) W - M - w else M
+                ph.reset(); ph.isAntiAlias = true; ph.isFilterBitmap = true
+                c.drawBitmap(b, null, RectF(x, y - 14f, x + w, y - 14f + alt), ph)
+                b.recycle()
+            }
+            desenhar(R.drawable.logo_ufc, false)
+            desenhar(R.drawable.logo_incra, true)
+            ph.reset(); ph.isAntiAlias = true
+            ph.color = VERDE; ph.textSize = 11f; ph.typeface = Typeface.DEFAULT_BOLD
+            val t = "Departamento de Geografia"
+            c.drawText(t, (W - ph.measureText(t)) / 2, y + 12f, ph)
+            y += alt + 6f
+            ph.color = 0xFFDDDDDD.toInt(); ph.strokeWidth = 0.8f
+            c.drawLine(M, y, W - M, y, ph)
+            y += 8f
         }
 
         fun garantir(alt: Float) { if (y + alt > H - 40f) novaPagina() }
