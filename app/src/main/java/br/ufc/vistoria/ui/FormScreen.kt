@@ -393,7 +393,7 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
 
             // ---------- Identificação ----------
             Secao("Identificação")
-            CampoComSugestoes("Assentamento", assentamento, assentamentosConhecidos) { assentamento = it; marca() }
+            CampoComSugestoes("Assentamento", assentamento, (Listas.ASSENTAMENTOS_TED + assentamentosConhecidos).distinct()) { assentamento = it; marca() }
             OutlinedTextField(
                 numero, { numero = it; erroNumero = false; marca() },
                 label = { Text("Número do lote *") }, isError = erroNumero, singleLine = true,

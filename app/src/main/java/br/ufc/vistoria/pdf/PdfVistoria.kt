@@ -25,7 +25,7 @@ object PdfVistoria {
     private const val W = 595
     private const val H = 842
     private const val M = 40f
-    private val VERDE = 0xFF2E5A2E.toInt()
+    private val VERDE = 0xFF636540.toInt()
     private val CINZA = 0xFF5F6368.toInt()
     private val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", "BR"))
 
@@ -114,7 +114,7 @@ object PdfVistoria {
             ph.color = VERDE
             c.drawRect(0f, 0f, W.toFloat(), 28f, ph)
             ph.color = 0xFFFFFFFF.toInt(); ph.textSize = 10f; ph.typeface = Typeface.DEFAULT_BOLD
-            c.drawText("Vistoria de Lotes · UFC / Departamento de Geografia", M, 18f, ph)
+            c.drawText("Projeto Pertencer · TED INCRA/UFC · Departamento de Geografia", M, 18f, ph)
             val dir = "Lote ${v.numeroLote}"
             c.drawText(dir, W - M - ph.measureText(dir), 18f, ph)
             y = 56f
@@ -128,24 +128,29 @@ object PdfVistoria {
             c.drawText(t, W - M - ph.measureText(t), H - 20f, ph)
         }
 
-        /** Logos da UFC e do INCRA no topo da primeira página. */
+        /** Logos da UFC, do Projeto Pertencer e do INCRA no topo da primeira página. */
         fun logos(context: Context) {
-            val alt = 40f
-            fun desenhar(res: Int, direita: Boolean) {
-                val b = BitmapFactory.decodeResource(context.resources, res) ?: return
+            val topo = y - 14f
+            fun desenhar(res: Int, alt: Float, posicao: Int): Float {
+                val b = BitmapFactory.decodeResource(context.resources, res) ?: return 0f
                 val w = alt * b.width / b.height
-                val x = if (direita) W - M - w else M
+                val x = when (posicao) {
+                    0 -> M
+                    1 -> (W - w) / 2
+                    else -> W - M - w
+                }
                 ph.reset(); ph.isAntiAlias = true; ph.isFilterBitmap = true
-                c.drawBitmap(b, null, RectF(x, y - 14f, x + w, y - 14f + alt), ph)
+                c.drawBitmap(b, null, RectF(x, topo, x + w, topo + alt), ph)
                 b.recycle()
+                return alt
             }
-            desenhar(R.drawable.logo_ufc, false)
-            desenhar(R.drawable.logo_incra, true)
+            desenhar(R.drawable.logo_ufc, 40f, 0)
+            val altP = desenhar(R.drawable.logo_pertencer, 62f, 1)
+            desenhar(R.drawable.logo_incra, 40f, 2)
             ph.reset(); ph.isAntiAlias = true
-            ph.color = VERDE; ph.textSize = 11f; ph.typeface = Typeface.DEFAULT_BOLD
-            val t = "Departamento de Geografia"
-            c.drawText(t, (W - ph.measureText(t)) / 2, y + 12f, ph)
-            y += alt + 6f
+            ph.color = VERDE; ph.textSize = 8.5f; ph.typeface = Typeface.DEFAULT_BOLD
+            c.drawText("Departamento de Geografia", M, topo + 52f, ph)
+            y = topo + maxOf(altP, 56f) + 8f
             ph.color = 0xFFDDDDDD.toInt(); ph.strokeWidth = 0.8f
             c.drawLine(M, y, W - M, y, ph)
             y += 8f

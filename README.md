@@ -1,4 +1,6 @@
-# Vistoria de Lotes (Android)
+# Vistoria de Lotes (Android) · Projeto Pertencer
+
+App de campo do **Projeto Pertencer – Regularização e Titulação da Terra** (TED INCRA/UFC, Departamento de Geografia), para apoiar a supervisão ocupacional e o cadastro das parcelas nos projetos de assentamento do Ceará.
 
 App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **sem internet**: tudo fica guardado no celular e é enviado ao **Google Drive** (planilha + pasta de fotos) quando houver conexão.
 
@@ -9,8 +11,9 @@ App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **
 - **Formulário**: assentamento, número e nome do lote, proprietário/ocupante, se é o beneficiário original, CPF (com máscara e verificação dos dígitos), RG, documentação (CCU, TD, CDRU, INCRA…) e números, situação da ocupação, usos (vários), benfeitorias (casas, cisternas, poços, currais, galpões, outras) e observações.
 - **Rascunho ou concluída**: "Salvar rascunho" fica só no celular; "Concluir" coloca na fila de envio.
 - **PDF de cada vistoria**: botão "PDF" na tela da vistoria gera um relatório com todos os dados e fotos, para abrir ou compartilhar (WhatsApp, e-mail, Drive).
+- **Sobre o projeto**: botão (i) na lista mostra o contexto do Projeto Pertencer.
 - **Tema claro ou escuro** (ou automático, seguindo o celular), em Configurações.
-- **Tela de abertura animada** com as logos da UFC (Departamento de Geografia) e do INCRA, a logo do app, créditos e versão.
+- **Tela de abertura animada** com a logo do Projeto Pertencer (revelada como raízes crescendo), o lema, as logos da UFC (Departamento de Geografia) e do INCRA, créditos e versão.
 - **Sincronização automática** quando volta a internet (opção de enviar só pelo Wi‑Fi). Se a vistoria for editada depois de enviada, a linha da planilha é atualizada (não duplica).
 
 ## Instalar no celular
@@ -42,7 +45,7 @@ Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha
 
 ## Logos
 
-As logos da UFC e do INCRA ficam em `app/src/main/res/drawable-nodpi/` (`logo_ufc.png` e `logo_incra.png`). Para trocar, substitua os arquivos mantendo os nomes.
+As logos ficam em `app/src/main/res/drawable-nodpi/` (`logo_pertencer.png`, `logo_ufc.png` e `logo_incra.png`). Para trocar, substitua os arquivos mantendo os nomes.
 
 ## Dados pessoais (LGPD)
 

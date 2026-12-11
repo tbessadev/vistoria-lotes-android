@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -57,7 +58,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit) {
+fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
     val ctx = LocalContext.current
     val dao = remember { AppDatabase.get(ctx).dao() }
     val lista by dao.resumos().collectAsState(initial = emptyList())
@@ -74,7 +75,12 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Vistorias de lotes") },
+                title = {
+                    Column {
+                        Text("Vistorias de lotes")
+                        Text("Projeto Pertencer · TED INCRA/UFC", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.BarraApp,
                     titleContentColor = Color.White,
@@ -89,6 +95,7 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit) {
                             Icon(Icons.Filled.Refresh, contentDescription = "Sincronizar agora")
                         }
                     }
+                    IconButton(onClick = sobre) { Icon(Icons.Filled.Info, contentDescription = "Sobre o Projeto Pertencer") }
                     IconButton(onClick = config) { Icon(Icons.Filled.Settings, contentDescription = "Configurações") }
                 },
             )

@@ -22,30 +22,33 @@ import br.ufc.vistoria.ui.AberturaScreen
 import br.ufc.vistoria.ui.ConfigScreen
 import br.ufc.vistoria.ui.FormScreen
 import br.ufc.vistoria.ui.ListaScreen
+import br.ufc.vistoria.ui.SobreScreen
 
+// Paleta da identidade visual do Projeto Pertencer (verde-oliva e creme).
 private val CoresClaras = lightColorScheme(
-    primary = Color(0xFF2E5A2E),
+    primary = Color(0xFF636540),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFC8E6C0),
-    onPrimaryContainer = Color(0xFF0F2A0F),
+    primaryContainer = Color(0xFFE4E5C5),
+    onPrimaryContainer = Color(0xFF1E1F0A),
     secondary = Color(0xFF8A6D1F),
     secondaryContainer = Color(0xFFF3E2B0),
     onSecondaryContainer = Color(0xFF2B2100),
-    background = Color(0xFFF8F6EF),
-    surface = Color(0xFFF8F6EF),
+    background = Color(0xFFF9F4F0),
+    surface = Color(0xFFF9F4F0),
+    surfaceVariant = Color(0xFFE8E4D8),
     error = Color(0xFFB3261E),
 )
 
 private val CoresEscuras = darkColorScheme(
-    primary = Color(0xFF9CD08F),
-    onPrimary = Color(0xFF0F2A0F),
-    primaryContainer = Color(0xFF2E5A2E),
-    onPrimaryContainer = Color(0xFFC8E6C0),
+    primary = Color(0xFFC9CC9A),
+    onPrimary = Color(0xFF2F3116),
+    primaryContainer = Color(0xFF4A4C2E),
+    onPrimaryContainer = Color(0xFFE4E5C5),
     secondary = Color(0xFFE9C46A),
     secondaryContainer = Color(0xFF4A3B0F),
     onSecondaryContainer = Color(0xFFF3E2B0),
-    background = Color(0xFF121411),
-    surface = Color(0xFF121411),
+    background = Color(0xFF15140F),
+    surface = Color(0xFF15140F),
     error = Color(0xFFF2B8B5),
 )
 
@@ -70,8 +73,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Cor da barra superior: verde nos dois temas. */
-val Color.Companion.BarraApp get() = Color(0xFF2E5A2E)
+/** Cor da barra superior: verde-oliva do Pertencer nos dois temas. */
+val Color.Companion.BarraApp get() = Color(0xFF636540)
 
 @Composable
 fun App(mostrarAbertura: Boolean) {
@@ -88,10 +91,14 @@ fun App(mostrarAbertura: Boolean) {
             ListaScreen(
                 abrir = { id -> nav.navigate("form/$id") },
                 config = { nav.navigate("config") },
+                sobre = { nav.navigate("sobre") },
             )
         }
         composable("form/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
             FormScreen(id = e.arguments?.getLong("id") ?: 0L, voltar = { nav.popBackStack() })
+        }
+        composable("sobre") {
+            SobreScreen(voltar = { nav.popBackStack() })
         }
         composable("config") {
             ConfigScreen(voltar = { nav.popBackStack() })

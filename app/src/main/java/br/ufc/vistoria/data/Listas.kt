@@ -1,6 +1,9 @@
 package br.ufc.vistoria.data
 
 object Listas {
+    /** Assentamentos citados no TED INCRA/UFC (Projeto Pertencer), oferecidos como sugestão. */
+    val ASSENTAMENTOS_TED = listOf("PA Redonda (Icapuí/CE)", "PA Suipé", "PA Guriú")
+
     val SITUACOES = listOf(
         "Ocupado pelo beneficiário",
         "Ocupado por terceiro",
