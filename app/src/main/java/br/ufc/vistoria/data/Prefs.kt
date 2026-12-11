@@ -17,6 +17,10 @@ class Prefs(context: Context) {
         get() = sp.getString("tecnico", "") ?: ""
         set(v) = sp.edit().putString("tecnico", v).apply()
 
+    var vistoriadorId: String
+        get() = sp.getString("vistoriadorId", "") ?: ""
+        set(v) = sp.edit().putString("vistoriadorId", v).apply()
+
     var soWifi: Boolean
         get() = sp.getBoolean("soWifi", false)
         set(v) = sp.edit().putBoolean("soWifi", v).apply()

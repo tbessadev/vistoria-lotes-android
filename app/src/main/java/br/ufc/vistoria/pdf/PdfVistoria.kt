@@ -10,9 +10,12 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import br.ufc.vistoria.BuildConfig
 import br.ufc.vistoria.R
-import br.ufc.vistoria.data.Cpf
+import br.ufc.vistoria.data.Dados
+import br.ufc.vistoria.data.Form
+import br.ufc.vistoria.data.Fotos
+import br.ufc.vistoria.data.Gps
+import br.ufc.vistoria.data.Info
 import br.ufc.vistoria.data.Foto
-import br.ufc.vistoria.data.Listas
 import br.ufc.vistoria.data.Vistoria
 import java.io.File
 import java.io.FileOutputStream
@@ -34,59 +37,63 @@ object PdfVistoria {
         val e = Escritor(doc, v)
 
         e.logos(context)
-        e.titulo("Relatório de vistoria de lote")
-        e.linha("Lote ${v.numeroLote}" + (if (v.nomeLote.isNotBlank()) " · ${v.nomeLote}" else ""), 14f, negrito = true)
-        if (v.assentamento.isNotBlank()) e.linha(v.assentamento, 12f)
-        e.espaco(6f)
-
-        e.secao("Localização")
-        if (v.lat != null && v.lon != null) {
-            e.campo("Coordenadas (lat, lon)", String.format(Locale.US, "%.6f, %.6f", v.lat, v.lon))
-            v.precisao?.let { e.campo("Precisão do GPS", "±${it.toInt()} m") }
-        } else e.campo("Coordenadas", "não registradas")
-
-        e.secao("Proprietário / ocupante")
-        e.campo("Nome", v.proprietario)
-        e.campo("Beneficiário original", v.beneficiarioOriginal)
-        e.campo("CPF", if (v.cpf.isNotBlank()) Cpf.formatar(v.cpf) else "")
-        e.campo("RG", v.rg)
-
-        e.secao("Documentação")
-        e.campo("Documentos", Listas.split(v.documentos).joinToString(", "))
-        e.campo("Números", v.numerosDocumentos)
-
-        e.secao("Situação e uso")
-        e.campo("Situação da ocupação", v.situacao)
-        e.campo("Usos", Listas.split(v.usos).joinToString(", "))
-
-        e.secao("Benfeitorias")
-        e.campo(
-            "Quantidades",
-            listOf(
-                "Casas" to v.casas, "Cisternas" to v.cisternas, "Poços/cacimbas" to v.pocos,
-                "Currais/apriscos" to v.currais, "Galpões/depósitos" to v.galpoes, "Outras" to v.outrasConstrucoes,
-            ).joinToString(" · ") { "${it.first}: ${it.second}" },
+        val r = Form.efetivas(Dados.ler(v.dados))
+        val pend = Form.pendencias(Dados.ler(v.dados), v.lat != null, fotos.groupBy({ it.categoria }, { it.legenda }))
+        e.titulo("Ficha de vistoria de parcela")
+        e.linha("Parcela ${v.numeroLote}" + (if (v.nomeLote.isNotBlank()) " · ${v.nomeLote}" else ""), 14f, negrito = true)
+        e.linha(listOf(r["assentamento"], r["municipio"], r["uf"]).filter { !it.isNullOrBlank() }.joinToString(" · "), 11f)
+        e.linha(
+            "Início: ${fmt.format(Date(v.criadoEm))}" + (v.terminoEm?.let { " · Término: ${fmt.format(Date(it))}" } ?: "") +
+                " · Situação: " + (if (pend.isEmpty()) "completa" else "${pend.size} pendência(s)"),
+            9f, cor = CINZA,
         )
 
-        if (v.observacoes.isNotBlank()) {
-            e.secao("Observações")
-            e.paragrafo(v.observacoes)
+        Form.ETAPAS.forEachIndexed { i, etapa ->
+            e.secao("${i + 1}. ${etapa.titulo}")
+            etapa.campos.forEach { c ->
+                if (!c.se(r)) return@forEach
+                when (c) {
+                    is Gps -> if (v.lat != null && v.lon != null) {
+                        e.campo("Coordenadas (lat, lon)", String.format(Locale.US, "%.6f, %.6f", v.lat, v.lon))
+                        v.precisao?.let { e.campo("Precisão do GPS", "±${it.toInt()} m") }
+                    } else e.campo("Coordenadas", "não registradas")
+                    is Fotos -> {
+                        val n = fotos.count { it.categoria == c.key }
+                        if (n > 0) e.campo(c.rotulo, "$n foto(s) (ver anexo fotográfico)")
+                    }
+                    is Info -> {}
+                    else -> {
+                        val t = Form.valorTexto(c, r)
+                        if (t.isNotBlank()) e.campo(c.rotulo, t)
+                    }
+                }
+            }
         }
 
-        e.secao("Registro")
-        e.campo("Técnico responsável", v.tecnico)
-        e.campo("Criada em", fmt.format(Date(v.criadoEm)))
-        e.campo("Atualizada em", fmt.format(Date(v.atualizadoEm)))
-        e.campo("Fotos", "${fotos.size}")
+        if (pend.isNotEmpty()) {
+            e.secao("Pendências")
+            pend.forEach { e.paragrafo("• ${Form.ETAPAS[it.etapa].curto}: ${it.texto}") }
+        }
 
         if (fotos.isNotEmpty()) {
-            e.secao("Fotos")
-            e.fotos(fotos)
+            Form.FOTO_CATEGORIAS.forEach { (cat, rotulo) ->
+                val lista = fotos.filter { it.categoria == cat }
+                if (lista.isNotEmpty()) {
+                    e.secao("Fotos · $rotulo")
+                    e.fotos(lista)
+                }
+            }
+            val outras = fotos.filter { it.categoria !in Form.FOTO_CATEGORIAS }
+            if (outras.isNotEmpty()) { e.secao("Outras fotos"); e.fotos(outras) }
         }
+
+        e.secao("Assinaturas")
+        e.espaco(30f)
+        e.assinaturas(r["ocu_nome"].orEmpty(), r["pesquisador"].orEmpty() + (r["vistoriador_id"]?.let { " · mat. $it" } ?: ""))
 
         e.fechar()
         val dir = File(context.cacheDir, "pdf").apply { mkdirs() }
-        val nome = "Vistoria_Lote_${v.numeroLote}_${v.assentamento}".replace(Regex("[^A-Za-z0-9À-ú_-]+"), "_").take(80) + ".pdf"
+        val nome = "Vistoria_Parcela_${v.numeroLote}_${v.assentamento}".replace(Regex("[^A-Za-z0-9À-ú_-]+"), "_").take(80) + ".pdf"
         val arq = File(dir, nome)
         FileOutputStream(arq).use { doc.writeTo(it) }
         doc.close()
@@ -200,6 +207,22 @@ object PdfVistoria {
                 c.drawText(l, M + col, y, p)
                 y += tam * 0.45f
             }
+        }
+
+        fun assinaturas(entrevistado: String, vistoriador: String) {
+            garantir(60f)
+            val w = (W - 2 * M - 30f) / 2
+            listOf(entrevistado.ifBlank { "Entrevistado(a)" } to "Entrevistado(a)", vistoriador.ifBlank { "Vistoriador(a)" } to "Vistoriador(a)")
+                .forEachIndexed { i, (nome, papel) ->
+                    val x = M + i * (w + 30f)
+                    p.reset(); p.isAntiAlias = true; p.color = 0xFF202124.toInt(); p.strokeWidth = 0.8f
+                    c.drawLine(x, y, x + w, y, p)
+                    p.textSize = 9f; p.typeface = Typeface.DEFAULT_BOLD
+                    c.drawText(quebrar(nome, w).first(), x, y + 12f, p)
+                    p.typeface = Typeface.DEFAULT; p.color = CINZA; p.textSize = 8f
+                    c.drawText(papel, x, y + 23f, p)
+                }
+            y += 34f
         }
 
         fun paragrafo(t: String) = t.split("\n").forEach { linha(it, 10.5f) }

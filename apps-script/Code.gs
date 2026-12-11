@@ -1,7 +1,9 @@
 /**
  * Vistoria de Lotes: recebe os dados do app Android e grava no Google Drive.
  *
- * - Cada vistoria vira (ou atualiza) uma linha na aba "Vistorias" desta planilha.
+ * - Cada vistoria vira (ou atualiza) uma linha na aba "Vistorias" desta planilha, com uma coluna
+ *   para cada pergunta do questionário de cadastro do INCRA (colunas novas são criadas sozinhas).
+ * - As alterações feitas em cada vistoria vão para a aba "Historico".
  * - Cada foto vai para a pasta  Fotos Vistoria de Lotes / <Assentamento> / Lote <nº> - <nome>
  *   e ganha uma linha na aba "Fotos" com o link.
  *
@@ -12,17 +14,13 @@
 const SENHA = 'troque-esta-senha';
 const PASTA_RAIZ = 'Fotos Vistoria de Lotes';
 
-const COLUNAS_VISTORIA = [
-  'uuid', 'assentamento', 'lote', 'nome_lote', 'latitude', 'longitude', 'precisao_m',
-  'proprietario', 'beneficiario_original', 'cpf', 'rg', 'documentos', 'numeros_documentos',
-  'situacao', 'usos', 'casas', 'cisternas', 'pocos_cacimbas', 'currais_apriscos',
-  'galpoes_depositos', 'outras_construcoes', 'n_fotos', 'pasta_fotos', 'observacoes', 'tecnico',
-  'criado_em', 'atualizado_em', 'recebido_em',
-];
-const COLUNAS_FOTO = [
-  'uuid_foto', 'uuid_vistoria', 'assentamento', 'lote', 'ordem', 'legenda',
-  'latitude', 'longitude', 'tirada_em', 'arquivo', 'link', 'recebido_em',
-];
+// Colunas fixas iniciais; as demais (respostas do questionário) são criadas automaticamente,
+// na ordem em que o app envia, sempre que surgir um campo novo.
+const COLUNAS_VISTORIA = ['uuid', 'status', 'n_pendencias', 'pendencias_lista', 'uf', 'municipio', 'assentamento', 'parcela',
+  'latitude', 'longitude', 'precisao_m', 'n_fotos', 'pasta_fotos', 'inicio', 'termino', 'atualizado_em', 'recebido_em'];
+const COLUNAS_FOTO = ['uuid_foto', 'uuid_vistoria', 'assentamento', 'lote', 'categoria', 'ordem', 'legenda',
+  'latitude', 'longitude', 'tirada_em', 'arquivo', 'link', 'recebido_em'];
+const COLUNAS_HISTORICO = ['uuid_vistoria', 'campo', 'anterior', 'novo', 'usuario', 'quando', 'recebido_em'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -39,6 +37,9 @@ function doPost(e) {
         return resposta({ ok: true });
       case 'foto':
         return resposta({ ok: true, url: salvarFoto(ss, req.dados) });
+      case 'historico':
+        salvarHistorico(ss, req.itens || []);
+        return resposta({ ok: true });
       default:
         return resposta({ ok: false, erro: 'Ação desconhecida' });
     }
@@ -55,30 +56,57 @@ function doGet() {
 
 function salvarVistoria(ss, d) {
   const aba = obterAba(ss, 'Vistorias', COLUNAS_VISTORIA);
-  d.pasta_fotos = pastaLote(d.assentamento, d.lote, d.nome_lote).getUrl();
+  d.pasta_fotos = pastaLote(d.assentamento, d.parcela || d.lote, d.nome_lote).getUrl();
   d.recebido_em = new Date();
-  // CPF/RG como texto para não perder zeros à esquerda.
-  if (d.cpf) d.cpf = "'" + d.cpf;
-  if (d.rg) d.rg = "'" + d.rg;
-  const linha = COLUNAS_VISTORIA.map(c => (d[c] === undefined || d[c] === null) ? '' : d[c]);
-  const n = procurarLinha(aba, 1, d.uuid);
+  const cab = garantirColunas(aba, Object.keys(d));
+  // CPF, RG, códigos e datas como texto (preserva zeros à esquerda e a formatação).
+  const linha = cab.map(c => {
+    const v = d[c];
+    if (v === undefined || v === null) return '';
+    if (typeof v === 'string' && /(cpf|rg|codigo|numero|matricula|processo|telefone|nascimento|_data|car_|ccir|sncr)/.test(c) && v !== '') return "'" + v;
+    return v;
+  });
+  const n = procurarLinha(aba, cab.indexOf('uuid') + 1, d.uuid);
   if (n > 0) aba.getRange(n, 1, 1, linha.length).setValues([linha]);
   else aba.appendRow(linha);
 }
 
+/** Acrescenta ao cabeçalho as colunas que ainda não existem e retorna o cabeçalho completo. */
+function garantirColunas(aba, chaves) {
+  const ultima = Math.max(aba.getLastColumn(), 1);
+  const cab = aba.getRange(1, 1, 1, ultima).getValues()[0].map(String).filter(String);
+  const novas = chaves.filter(k => cab.indexOf(k) < 0);
+  if (novas.length) {
+    if (aba.getMaxColumns() < cab.length + novas.length) aba.insertColumnsAfter(aba.getMaxColumns(), cab.length + novas.length - aba.getMaxColumns());
+    aba.getRange(1, cab.length + 1, 1, novas.length).setValues([novas]).setFontWeight('bold');
+  }
+  return cab.concat(novas);
+}
+
+function salvarHistorico(ss, itens) {
+  if (!itens.length) return;
+  const aba = obterAba(ss, 'Historico', COLUNAS_HISTORICO);
+  const agora = new Date();
+  const linhas = itens.map(h => [h.uuid_vistoria, h.campo, "'" + (h.anterior || ''), "'" + (h.novo || ''), h.usuario, h.quando, agora]);
+  aba.getRange(aba.getLastRow() + 1, 1, linhas.length, COLUNAS_HISTORICO.length).setValues(linhas);
+}
+
 function salvarFoto(ss, d) {
   const aba = obterAba(ss, 'Fotos', COLUNAS_FOTO);
-  const existente = procurarLinha(aba, 1, d.uuid_foto);
-  if (existente > 0) return aba.getRange(existente, COLUNAS_FOTO.indexOf('link') + 1).getValue();
+  const cab = garantirColunas(aba, COLUNAS_FOTO);
+  const existente = procurarLinha(aba, cab.indexOf('uuid_foto') + 1, d.uuid_foto);
+  if (existente > 0) return aba.getRange(existente, cab.indexOf('link') + 1).getValue();
 
   const pasta = pastaLote(d.assentamento, d.lote, d.nome_lote);
-  const nome = 'Lote ' + d.lote + ' - foto ' + d.ordem + (d.legenda ? ' - ' + d.legenda : '') + '.jpg';
+  const nome = 'Parcela ' + d.lote + ' - ' + (d.categoria ? d.categoria + ' - ' : '') + 'foto ' + d.ordem + (d.legenda ? ' - ' + d.legenda : '') + '.jpg';
   const blob = Utilities.newBlob(Utilities.base64Decode(d.base64), d.mime || 'image/jpeg', nome.replace(/[\\/:*?"<>|]/g, '_'));
   const arquivo = pasta.createFile(blob);
   arquivo.setDescription([d.legenda, d.latitude && d.longitude ? d.latitude + ', ' + d.longitude : '', d.tirada_em].filter(String).join(' | '));
-  aba.appendRow([d.uuid_foto, d.uuid_vistoria, d.assentamento, d.lote, d.ordem, d.legenda,
-    d.latitude === null ? '' : d.latitude, d.longitude === null ? '' : d.longitude,
-    d.tirada_em, arquivo.getName(), arquivo.getUrl(), new Date()]);
+  const valores = { uuid_foto: d.uuid_foto, uuid_vistoria: d.uuid_vistoria, assentamento: d.assentamento, lote: d.lote,
+    categoria: d.categoria || '', ordem: d.ordem, legenda: d.legenda, latitude: d.latitude === null ? '' : d.latitude,
+    longitude: d.longitude === null ? '' : d.longitude, tirada_em: d.tirada_em, arquivo: arquivo.getName(),
+    link: arquivo.getUrl(), recebido_em: new Date() };
+  aba.appendRow(cab.map(c => valores[c] === undefined ? '' : valores[c]));
   return arquivo.getUrl();
 }
 
@@ -119,7 +147,7 @@ function pastaRaiz() {
 
 function pastaLote(assentamento, lote, nome) {
   const ass = subpasta(pastaRaiz(), assentamento || 'Sem assentamento');
-  return subpasta(ass, ('Lote ' + lote + (nome ? ' - ' + nome : '')).replace(/[\\/]/g, '-'));
+  return subpasta(ass, ('Parcela ' + lote + (nome ? ' - ' + nome : '')).replace(/[\\/]/g, '-'));
 }
 
 function resposta(obj) {
@@ -131,5 +159,6 @@ function configurarInicial() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   obterAba(ss, 'Vistorias', COLUNAS_VISTORIA);
   obterAba(ss, 'Fotos', COLUNAS_FOTO);
+  obterAba(ss, 'Historico', COLUNAS_HISTORICO);
   Logger.log('Pasta de fotos: ' + pastaRaiz().getUrl());
 }

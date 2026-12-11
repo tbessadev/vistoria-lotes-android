@@ -42,6 +42,11 @@ data class Vistoria(
     val status: String = Status.RASCUNHO,
     val sincronizadoEm: Long? = null,
     val erroSync: String? = null,
+    // Versão 2 (questionário INCRA): respostas em JSON e resumos para listas/filtros.
+    val dados: String = "{}",
+    val municipio: String = "",
+    val pendencias: Int = 0,
+    val terminoEm: Long? = null,
 )
 
 @Entity(
@@ -65,6 +70,39 @@ data class Foto(
     val tiradaEm: Long = System.currentTimeMillis(),
     val enviada: Boolean = false,
     val urlDrive: String? = null,
+    val categoria: String = "foto_entrada",
+)
+
+/** Histórico de alterações: quem mudou o quê, quando e o valor anterior. */
+@Entity(tableName = "historico", indices = [Index("vistoriaId")])
+data class Historico(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val vistoriaId: Long,
+    val uuidVistoria: String,
+    val campo: String,
+    val anterior: String,
+    val novo: String,
+    val usuario: String,
+    val quando: Long,
+    val enviado: Boolean = false,
+)
+
+/** Base prévia de parcelas (ex.: relação de beneficiários originais), importada de CSV. */
+@Entity(tableName = "parcelas_base", indices = [Index("assentamento")])
+data class ParcelaBase(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uf: String,
+    val municipio: String,
+    val assentamento: String,
+    val codGleba: String,
+    val parcela: String,
+    val nomeLote: String,
+    val beneficiario: String,
+    val cpf: String,
+    val processo: String,
+    val areaHa: String,
+    val titulo: String,
+    val matricula: String,
 )
 
 data class VistoriaResumo(
@@ -77,4 +115,6 @@ data class VistoriaResumo(
     val atualizadoEm: Long,
     val lat: Double?,
     val nFotos: Int,
+    val municipio: String,
+    val pendencias: Int,
 )

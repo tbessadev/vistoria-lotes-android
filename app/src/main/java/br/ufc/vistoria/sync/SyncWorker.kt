@@ -11,6 +11,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.BackoffPolicy
 import br.ufc.vistoria.data.AppDatabase
+import br.ufc.vistoria.data.Dados
+import br.ufc.vistoria.data.Form
 import br.ufc.vistoria.data.Prefs
 import br.ufc.vistoria.data.Status
 import kotlinx.coroutines.Dispatchers
@@ -38,13 +40,26 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                         dao.marcarFotoEnviada(f.id, url)
                     }
                 }
-                client.enviarVistoria(v, fotos.size)
+                val r = Dados.ler(v.dados)
+                val pend = Form.pendencias(r, v.lat != null, fotos.groupBy({ it.categoria }, { it.legenda })).map { it.texto }
+                client.enviarVistoria(v, fotos.size, pend)
                 // Só marca como sincronizada se não foi editada durante o envio.
                 dao.marcarSincronizada(v.id, v.atualizadoEm, Status.SINCRONIZADO, System.currentTimeMillis())
             } catch (e: Exception) {
                 falhou = true
                 dao.registrarErro(v.id, e.message ?: e.javaClass.simpleName)
             }
+        }
+        // Histórico de alterações
+        try {
+            var lote = dao.historicoPendente()
+            while (lote.isNotEmpty()) {
+                client.enviarHistorico(lote)
+                dao.marcarHistoricoEnviado(lote.map { it.id })
+                lote = dao.historicoPendente()
+            }
+        } catch (e: Exception) {
+            falhou = true
         }
         if (falhou && runAttemptCount < 5) Result.retry() else Result.success()
     }

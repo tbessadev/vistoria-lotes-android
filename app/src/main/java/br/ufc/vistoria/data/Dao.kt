@@ -11,12 +11,13 @@ import kotlinx.coroutines.flow.Flow
 interface VistoriaDao {
     @Query(
         """SELECT v.id, v.assentamento, v.numeroLote, v.nomeLote, v.proprietario, v.status,
-           v.atualizadoEm, v.lat, (SELECT COUNT(*) FROM fotos f WHERE f.vistoriaId = v.id) AS nFotos
+           v.atualizadoEm, v.lat, (SELECT COUNT(*) FROM fotos f WHERE f.vistoriaId = v.id) AS nFotos,
+           v.municipio, v.pendencias
            FROM vistorias v ORDER BY v.atualizadoEm DESC"""
     )
     fun resumos(): Flow<List<VistoriaResumo>>
 
-    @Query("SELECT DISTINCT assentamento FROM vistorias WHERE assentamento <> '' ORDER BY assentamento")
+    @Query("SELECT DISTINCT assentamento FROM (SELECT assentamento FROM vistorias UNION SELECT assentamento FROM parcelas_base) WHERE assentamento <> '' ORDER BY assentamento")
     fun assentamentos(): Flow<List<String>>
 
     @Query("SELECT * FROM vistorias WHERE id = :id")
@@ -55,6 +56,35 @@ interface VistoriaDao {
 
     @Query("UPDATE fotos SET enviada = 1, urlDrive = :url WHERE id = :id")
     suspend fun marcarFotoEnviada(id: Long, url: String?)
+
+    @Query("SELECT * FROM vistorias WHERE dados = '{}'")
+    suspend fun semDados(): List<Vistoria>
+
+    // Histórico
+    @Insert
+    suspend fun inserirHistorico(h: List<Historico>)
+
+    @Query("SELECT * FROM historico WHERE enviado = 0 ORDER BY quando LIMIT 500")
+    suspend fun historicoPendente(): List<Historico>
+
+    @Query("SELECT * FROM historico WHERE vistoriaId = :id ORDER BY quando DESC")
+    suspend fun historico(id: Long): List<Historico>
+
+    @Query("UPDATE historico SET enviado = 1 WHERE id IN (:ids)")
+    suspend fun marcarHistoricoEnviado(ids: List<Long>)
+
+    // Base de parcelas
+    @Insert
+    suspend fun inserirParcelas(p: List<ParcelaBase>)
+
+    @Query("DELETE FROM parcelas_base")
+    suspend fun limparParcelas()
+
+    @Query("SELECT * FROM parcelas_base ORDER BY assentamento, CAST(parcela AS INTEGER), parcela")
+    fun parcelasBase(): Flow<List<ParcelaBase>>
+
+    @Query("SELECT COUNT(*) FROM parcelas_base")
+    fun contarParcelas(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM vistorias WHERE status = 'pendente'")
     fun contarPendentes(): Flow<Int>

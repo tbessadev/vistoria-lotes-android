@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -24,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,11 +67,19 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
     val pendentes by dao.contarPendentes().collectAsState(initial = 0)
     val sincronizando by remember { SyncWorker.emAndamento(ctx) }.collectAsState(initial = false)
     var busca by rememberSaveable { mutableStateOf("") }
+    var filtro by rememberSaveable { mutableStateOf("todas") }
     val prefs = remember { Prefs(ctx) }
 
     val filtrada = lista.filter {
-        busca.isBlank() || "${it.numeroLote} ${it.nomeLote} ${it.proprietario} ${it.assentamento}"
-            .contains(busca, ignoreCase = true)
+        (busca.isBlank() || "${it.numeroLote} ${it.nomeLote} ${it.proprietario} ${it.assentamento} ${it.municipio}"
+            .contains(busca, ignoreCase = true)) &&
+            when (filtro) {
+                "rascunho" -> it.status == Status.RASCUNHO
+                "pendente" -> it.status == Status.PENDENTE
+                "enviada" -> it.status == Status.SINCRONIZADO
+                "incompleta" -> it.pendencias > 0
+                else -> true
+            }
     }
 
     Scaffold(
@@ -124,8 +134,22 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 placeholder = { Text("Buscar lote, nome ou ocupante") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
+            // Filtros e painel de pendências
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val opcoes = listOf(
+                    "todas" to "Todas (${lista.size})",
+                    "incompleta" to "Com pendências (${lista.count { it.pendencias > 0 }})",
+                    "rascunho" to "Rascunhos (${lista.count { it.status == Status.RASCUNHO }})",
+                    "pendente" to "A enviar (${lista.count { it.status == Status.PENDENTE }})",
+                    "enviada" to "Enviadas (${lista.count { it.status == Status.SINCRONIZADO }})",
+                )
+                items(opcoes) { (k, rot) -> FilterChip(selected = filtro == k, onClick = { filtro = k }, label = { Text(rot) }) }
+            }
             if (filtrada.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -154,14 +178,18 @@ private fun ItemVistoria(r: VistoriaResumo, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Lote ${r.numeroLote}" + if (r.nomeLote.isNotBlank()) " · ${r.nomeLote}" else "",
+                    "Parcela ${r.numeroLote}" + if (r.nomeLote.isNotBlank()) " · ${r.nomeLote}" else "",
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 StatusChip(r.status)
             }
-            if (r.assentamento.isNotBlank()) Text(r.assentamento, style = MaterialTheme.typography.bodyMedium)
+            if (r.assentamento.isNotBlank()) Text(r.assentamento + if (r.municipio.isNotBlank()) " · ${r.municipio}" else "", style = MaterialTheme.typography.bodyMedium)
             if (r.proprietario.isNotBlank()) Text("Ocupante: ${r.proprietario}", style = MaterialTheme.typography.bodyMedium)
+            if (r.pendencias > 0) Text(
+                "${r.pendencias} pendência(s) a completar",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error,
+            )
             Text(
                 "${r.nFotos} foto(s) · ${if (r.lat != null) "com GPS" else "sem GPS"} · ${fmt.format(Date(r.atualizadoEm))}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
