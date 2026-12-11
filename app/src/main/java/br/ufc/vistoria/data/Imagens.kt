@@ -3,25 +3,18 @@ package br.ufc.vistoria.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.net.Uri
-import androidx.exifinterface.media.ExifInterface
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.LocaleOutputStream
 import java.util.UUID
 
 /** Guarda as fotos em armazenamento interno do app (não aparecem na galeria). */
