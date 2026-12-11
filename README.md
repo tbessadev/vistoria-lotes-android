@@ -5,7 +5,7 @@ App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **
 ## O que o app faz
 
 - **Localização GPS** do lote, capturada automaticamente ao abrir uma vistoria nova (o GPS funciona sem internet), com indicação da precisão.
-- **Várias fotos por lote**, pela câmera ou galeria, cada uma com legenda ("casa 1", "cisterna"…), coordenada e horário. As fotos são reduzidas para ~1600 px para economizar espaço e dados.
+- **Várias fotos por lote**, pela câmera ou galeria, cada uma com legenda ("casa 1", "cisterna"…). Coordenadas, precisão, data/hora e lote ficam carimbados numa faixa no rodapé da própria foto e gravados nos metadados (EXIF GPS). As fotos são reduzidas para ~1600 px para economizar espaço e dados.
 - **Formulário**: assentamento, número e nome do lote, proprietário/ocupante, se é o beneficiário original, CPF (com máscara e verificação dos dígitos), RG, documentação (CCU, TD, CDRU, INCRA…) e números, situação da ocupação, usos (vários), benfeitorias (casas, cisternas, poços, currais, galpões, outras) e observações.
 - **Rascunho ou concluída**: "Salvar rascunho" fica só no celular; "Concluir" coloca na fila de envio.
 - **PDF de cada vistoria**: botão "PDF" na tela da vistoria gera um relatório com todos os dados e fotos, para abrir ou compartilhar (WhatsApp, e-mail, Drive).

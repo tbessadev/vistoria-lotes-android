@@ -205,27 +205,35 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
     // Captura GPS automaticamente ao abrir uma vistoria nova.
     LaunchedEffect(Unit) { if (id == 0L) pedirGps() }
 
-    fun adicionarFoto(origem: Uri, apagarOrigem: File?) {
+    fun adicionarFoto(origem: Uri, apagarOrigem: File?, daCamera: Boolean) {
         scope.launch {
-            val final = withContext(Dispatchers.IO) { Imagens.processar(ctx, origem).also { apagarOrigem?.delete() } }
+            // Coordenada da foto: a gravada na própria imagem (galeria) ou a posição atual (câmera).
+            val exif = withContext(Dispatchers.IO) { Imagens.lerExif(ctx, origem) }
+            val temPermissao = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val loc = if (exif == null && daCamera && temPermissao) Localizacao.atual(ctx, timeoutMs = 8_000) else null
+            val carimbo = when {
+                exif != null -> Imagens.Carimbo(exif.first, exif.second, null, exif.third ?: System.currentTimeMillis(), "GPS da foto", numero, assentamento)
+                loc != null -> Imagens.Carimbo(loc.latitude, loc.longitude, loc.accuracy, System.currentTimeMillis(), "GPS no momento da foto", numero, assentamento)
+                lat != null -> Imagens.Carimbo(lat, lon, precisao, System.currentTimeMillis(), "coordenada do lote", numero, assentamento)
+                else -> Imagens.Carimbo(null, null, null, System.currentTimeMillis(), "sem GPS", numero, assentamento)
+            }
+            val final = withContext(Dispatchers.IO) { Imagens.processar(ctx, origem, carimbo).also { apagarOrigem?.delete() } }
             if (final == null) {
                 snack.showSnackbar("Não foi possível ler a foto.")
                 return@launch
             }
-            val temPermissao = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            val loc = if (temPermissao) Localizacao.ultima(ctx) else null
-            fotos.add(FotoEdit(caminho = final.absolutePath, lat = loc?.latitude ?: lat, lon = loc?.longitude ?: lon))
+            fotos.add(FotoEdit(caminho = final.absolutePath, lat = carimbo.lat, lon = carimbo.lon, tiradaEm = carimbo.quando))
             marca()
         }
     }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = arquivoCamera
-        if (ok && f != null && f.length() > 0) adicionarFoto(Uri.fromFile(f), f) else f?.delete()
+        if (ok && f != null && f.length() > 0) adicionarFoto(Uri.fromFile(f), f, daCamera = true) else f?.delete()
         arquivoCamera = null
     }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        uris.forEach { adicionarFoto(it, null) }
+        uris.forEach { adicionarFoto(it, null, daCamera = false) }
     }
 
     fun abrirCamera() {
