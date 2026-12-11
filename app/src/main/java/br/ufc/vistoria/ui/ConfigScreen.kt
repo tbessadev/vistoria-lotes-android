@@ -11,6 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +35,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import br.ufc.vistoria.Aparencia
+import br.ufc.vistoria.BuildConfig
 import br.ufc.vistoria.data.Prefs
 import br.ufc.vistoria.sync.DriveClient
 import br.ufc.vistoria.sync.SyncWorker
@@ -77,6 +81,17 @@ fun ConfigScreen(voltar: () -> Unit) {
             Text("Técnico", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(tecnico, { tecnico = it }, label = { Text("Seu nome (vai em cada vistoria)") }, modifier = Modifier.fillMaxWidth())
 
+            Text("Aparência", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("sistema" to "Automático", "claro" to "Claro", "escuro" to "Escuro").forEach { (valor, rotulo) ->
+                    FilterChip(
+                        selected = Aparencia.tema == valor,
+                        onClick = { Aparencia.tema = valor; prefs.tema = valor },
+                        label = { Text(rotulo) },
+                    )
+                }
+            }
+
             Text("Sincronização com o Google Drive", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Cole aqui o endereço do script da planilha (termina em /exec) e a senha definida no script. " +
@@ -115,6 +130,14 @@ fun ConfigScreen(voltar: () -> Unit) {
                 Button(onClick = { salvar(); SyncWorker.agendar(ctx); voltar() }) { Text("Salvar") }
             }
             resultado?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+            HorizontalDivider(Modifier.padding(top = 12.dp))
+            Text("Sobre", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Vistoria de Lotes · versão ${BuildConfig.VERSION_NAME}\n" +
+                    "Desenvolvido por Tiago Bessa Aragão\ntiago.bessaz@gmail.com",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

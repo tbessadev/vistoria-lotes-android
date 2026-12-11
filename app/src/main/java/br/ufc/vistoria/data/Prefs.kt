@@ -21,5 +21,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("soWifi", false)
         set(v) = sp.edit().putBoolean("soWifi", v).apply()
 
+    /** "sistema", "claro" ou "escuro" */
+    var tema: String
+        get() = sp.getString("tema", "sistema") ?: "sistema"
+        set(v) = sp.edit().putString("tema", v).apply()
+
     val configurado: Boolean get() = urlScript.startsWith("https://") && token.isNotBlank()
 }

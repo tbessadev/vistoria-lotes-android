@@ -1,6 +1,7 @@
 package br.ufc.vistoria.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -82,6 +83,7 @@ import br.ufc.vistoria.data.Localizacao
 import br.ufc.vistoria.data.Prefs
 import br.ufc.vistoria.data.Status
 import br.ufc.vistoria.data.Vistoria
+import br.ufc.vistoria.pdf.PdfVistoria
 import br.ufc.vistoria.sync.SyncWorker
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -280,6 +282,38 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
         }
     }
 
+    fun exportarPdf() {
+        if (alterado) {
+            scope.launch { snack.showSnackbar("Salve a vistoria antes de gerar o PDF.") }
+            return
+        }
+        scope.launch {
+            try {
+                val arq = withContext(Dispatchers.IO) {
+                    val v = dao.vistoria(id) ?: error("Vistoria não encontrada")
+                    PdfVistoria.gerar(ctx, v, dao.fotos(id))
+                }
+                val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", arq)
+                val enviar = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, arq.nameWithoutExtension.replace('_', ' '))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val ver = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/pdf")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(
+                    Intent.createChooser(enviar, "Abrir ou compartilhar PDF")
+                        .putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(ver))
+                )
+            } catch (e: Exception) {
+                snack.showSnackbar("Não foi possível gerar o PDF: ${e.message}")
+            }
+        }
+    }
+
     BackHandler(enabled = alterado) { confirmarSaida = true }
 
     Scaffold(
@@ -293,6 +327,7 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
                     }
                 },
                 actions = {
+                    if (id != 0L) TextButton(onClick = { exportarPdf() }) { Text("PDF") }
                     if (id != 0L) IconButton(onClick = { confirmarExclusao = true }) {
                         Icon(Icons.Filled.Delete, "Excluir vistoria")
                     }

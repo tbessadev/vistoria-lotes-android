@@ -8,6 +8,9 @@ App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **
 - **Várias fotos por lote**, pela câmera ou galeria, cada uma com legenda ("casa 1", "cisterna"…), coordenada e horário. As fotos são reduzidas para ~1600 px para economizar espaço e dados.
 - **Formulário**: assentamento, número e nome do lote, proprietário/ocupante, se é o beneficiário original, CPF (com máscara e verificação dos dígitos), RG, documentação (CCU, TD, CDRU, INCRA…) e números, situação da ocupação, usos (vários), benfeitorias (casas, cisternas, poços, currais, galpões, outras) e observações.
 - **Rascunho ou concluída**: "Salvar rascunho" fica só no celular; "Concluir" coloca na fila de envio.
+- **PDF de cada vistoria**: botão "PDF" na tela da vistoria gera um relatório com todos os dados e fotos, para abrir ou compartilhar (WhatsApp, e-mail, Drive).
+- **Tema claro ou escuro** (ou automático, seguindo o celular), em Configurações.
+- **Tela de abertura animada** com a logo da UFC, a logo do app, créditos e versão.
 - **Sincronização automática** quando volta a internet (opção de enviar só pelo Wi‑Fi). Se a vistoria for editada depois de enviada, a linha da planilha é atualizada (não duplica).
 
 ## Instalar no celular
@@ -37,8 +40,13 @@ Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha
 
 > Ao alterar o script depois, use **Implantar > Gerenciar implantações > Editar > Nova versão** para manter o mesmo URL.
 
+## Trocar a logo da UFC
+
+A tela de abertura usa um espaço reservado em `app/src/main/res/drawable/logo_ufc.xml`. Para usar a logo oficial, apague esse arquivo e coloque a imagem como `app/src/main/res/drawable/logo_ufc.png` (fundo transparente, cerca de 512 px).
+
 ## Dados pessoais (LGPD)
 
+- O PDF da vistoria inclui CPF e RG: compartilhe só com quem precisa.
 - CPF e RG ficam no armazenamento interno do app (inacessível a outros apps) e o backup automático do Android está desligado.
 - Na nuvem, ficam apenas na planilha da conta Google do projeto. Compartilhe a planilha só com quem precisa. A pasta de fotos não contém CPF/RG.
 - A senha do script impede que terceiros gravem na planilha, mesmo conhecendo o URL.

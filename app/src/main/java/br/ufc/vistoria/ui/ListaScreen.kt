@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.ufc.vistoria.BarraApp
 import br.ufc.vistoria.data.AppDatabase
 import br.ufc.vistoria.data.Prefs
 import br.ufc.vistoria.data.Status
@@ -75,7 +76,7 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit) {
             TopAppBar(
                 title = { Text("Vistorias de lotes") },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = Color.BarraApp,
                     titleContentColor = Color.White,
                     actionIconContentColor = Color.White,
                 ),
