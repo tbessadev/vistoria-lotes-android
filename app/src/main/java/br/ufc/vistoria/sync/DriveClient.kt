@@ -37,6 +37,10 @@ class DriveClient(private val url: String, private val token: String) {
             .build()
         http.newCall(req).execute().use { resp ->
             val texto = resp.body?.string().orEmpty()
+            if (resp.code == 401 || resp.code == 403) throw IOException(
+                "HTTP ${resp.code}: o Google pediu login. Publique o script como App da Web com " +
+                    "\"Executar como: Eu\" e \"Quem pode acessar: Qualquer pessoa\" e use o URL que termina em /exec (não /dev)."
+            )
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
             val json = try {
                 JSONObject(texto)
