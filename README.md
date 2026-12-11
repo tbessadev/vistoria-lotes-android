@@ -6,15 +6,20 @@ App Android para vistoria de campo de lotes em assentamentos rurais. Funciona **
 
 ## O que o app faz
 
-- **Localização GPS** do lote, capturada automaticamente ao abrir uma vistoria nova (o GPS funciona sem internet), com indicação da precisão.
-- **Várias fotos por lote**, pela câmera ou galeria, cada uma com legenda ("casa 1", "cisterna"…). Coordenadas, precisão, data/hora e lote ficam carimbados numa faixa no rodapé da própria foto e gravados nos metadados (EXIF GPS). As fotos são reduzidas para ~1600 px para economizar espaço e dados.
-- **Formulário**: assentamento, número e nome do lote, proprietário/ocupante, se é o beneficiário original, CPF (com máscara e verificação dos dígitos), RG, documentação (CCU, TD, CDRU, INCRA…) e números, situação da ocupação, usos (vários), benfeitorias (casas, cisternas, poços, currais, galpões, outras) e observações.
-- **Rascunho ou concluída**: "Salvar rascunho" fica só no celular; "Concluir" coloca na fila de envio.
-- **PDF de cada vistoria**: botão "PDF" na tela da vistoria gera um relatório com todos os dados e fotos, para abrir ou compartilhar (WhatsApp, e-mail, Drive).
-- **Sobre o projeto**: botão (i) na lista mostra o contexto do Projeto Pertencer.
-- **Tema claro ou escuro** (ou automático, seguindo o celular), em Configurações.
-- **Tela de abertura animada** com a logo do Projeto Pertencer (revelada como raízes crescendo), o lema, as logos da UFC (Departamento de Geografia) e do INCRA, créditos e versão.
-- **Sincronização automática** quando volta a internet (opção de enviar só pelo Wi‑Fi). Se a vistoria for editada depois de enviada, a linha da planilha é atualizada (não duplica).
+O formulário segue o **Questionário para cadastro de assentados e levantamento de parcelas** do INCRA, em etapas com barra de progresso:
+
+1. **Gleba/assentamento e parcela** (UF, município, PA/gleba, código, parcela). Se houver base importada, escolher a parcela preenche beneficiário original, CPF, processo, área, título e matrícula.
+2. **Localização** por GPS (funciona sem internet), com nova captura.
+3. **Beneficiário original** (condição: vivo, falecido, desistente, não localizado) e dados pessoais com CPF e datas validados.
+4. **Ocupante atual**, cadastrado separadamente (ou "é o mesmo beneficiário"), residência, comparecimento, informante e procurador.
+5. **Parcela e histórico da ocupação**, com bloco de sucessão/transferência quando o ocupante é outra pessoa.
+6. **Documentação apresentada** (tipo e situação do documento, livro/folha/matrícula/cartório, CAR, CCIR/SNCR, comprovantes, sucessão) e fotos dos documentos.
+7. **Uso e exploração** (usos, culturas, animais com quantidades, destinação, mão de obra, edificações, vegetação nativa, recursos hídricos).
+8. **Situação cadastral, financeira e cláusulas do título**, nos moldes dos quadros do Diagnóstico Fundiário (SNCR, registro, adimplência, gravames, alienação e anuência, e o quadro de cláusulas resolutivas da IN 124/2022). Fica marcada para conferência até a equipe confirmar.
+9. **Registro fotográfico** por categoria (entrada, residência, cultivo, criações, edificações, ambiental, irregularidades), com câmera dentro do app, legenda obrigatória e coordenadas carimbadas.
+10. **Declarações e conferência final**, e **revisão** com todas as respostas, pendências e botão para editar cada etapa.
+
+Também: painel de pendências na lista (filtros), histórico de alterações (aba *Historico* da planilha), PDF da ficha com assinaturas, tema claro/escuro e sincronização automática com o Google Drive.
 
 ## Instalar no celular
 
@@ -42,6 +47,10 @@ O envio usa um pequeno script na sua conta Google, então não é preciso criar 
 Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha e pasta.
 
 > Ao alterar o script depois, use **Implantar > Gerenciar implantações > Editar > Nova versão** para manter o mesmo URL.
+
+## Base de parcelas
+
+Em Configurações > Base de parcelas, importe um CSV como [`docs/modelo_base_parcelas.csv`](docs/modelo_base_parcelas.csv) (separador `;`). Colunas: uf, municipio, assentamento, cod_gleba, parcela, nome_lote, beneficiario_original, cpf, processo, area_ha, titulo, matricula.
 
 ## Logos
 
