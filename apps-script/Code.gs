@@ -7,11 +7,15 @@
  * - Cada foto vai para a pasta  Fotos Vistoria de Lotes / <Assentamento> / Lote <nº> - <nome>
  *   e ganha uma linha na aba "Fotos" com o link.
  *
+ * - Abrir o URL do App da Web no navegador mostra o Painel de campo (Painel.html), em tempo real.
+ *
  * Instalação: veja o README do repositório (seção "Configurar o Google Drive").
  */
 
 // TROQUE esta senha e use a mesma no app (Configurações > Senha de envio).
 const SENHA = 'troque-esta-senha';
+// Senha para abrir o Painel de campo (pode ser diferente da senha de envio; passe só a quem acompanha o campo).
+const SENHA_PAINEL = 'troque-a-senha-do-painel';
 const PASTA_RAIZ = 'Fotos Vistoria de Lotes';
 
 // Colunas fixas iniciais; as demais (respostas do questionário) são criadas automaticamente,
@@ -50,8 +54,67 @@ function doPost(e) {
   }
 }
 
+/** Abrir o URL do App da Web no navegador mostra o Painel de campo (arquivo Painel.html). */
 function doGet() {
-  return resposta({ ok: true, info: 'Vistoria de Lotes: use o app para enviar dados.' });
+  return HtmlService.createHtmlOutputFromFile('Painel')
+    .setTitle('Painel de campo · Vistoria de Lotes')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Painel de campo (BI em tempo real). Só devolve campos operacionais: CPF, RG, telefone e
+// demais dados pessoais sensíveis nunca saem da planilha pelo painel (LGPD).
+// ---------------------------------------------------------------------------------------------
+const CAMPOS_PAINEL_VISTORIA = ['uuid', 'status', 'n_pendencias', 'uf', 'municipio', 'assentamento', 'parcela', 'nome_lote',
+  'latitude', 'longitude', 'precisao_m', 'n_fotos', 'pasta_fotos', 'inicio', 'termino', 'atualizado_em', 'recebido_em',
+  'pesquisador', 'vistoriador_id', 'ben_nome', 'ocu_nome', 'ocu_mesmo', 'debitos', 'moradia', 'prod_agricola', 'concluida'];
+const CAMPOS_PAINEL_FOTO = ['uuid_foto', 'uuid_vistoria', 'assentamento', 'lote', 'categoria', 'ordem', 'legenda',
+  'latitude', 'longitude', 'tirada_em', 'arquivo', 'link', 'recebido_em'];
+
+function checarSenhaPainel(senha) {
+  if (senha !== SENHA_PAINEL) throw new Error('Senha do painel incorreta');
+}
+
+/** Chamado pelo painel a cada 30 s. */
+function painelDados(senha) {
+  checarSenhaPainel(senha);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return {
+    planilha: ss.getName(),
+    agora: new Date().toISOString(),
+    vistorias: lerAbaPainel(ss, 'Vistorias', CAMPOS_PAINEL_VISTORIA),
+    fotos: lerAbaPainel(ss, 'Fotos', CAMPOS_PAINEL_FOTO),
+  };
+}
+
+function lerAbaPainel(ss, nome, campos) {
+  const aba = ss.getSheetByName(nome);
+  if (!aba || aba.getLastRow() < 2) return [];
+  const valores = aba.getDataRange().getValues();
+  const cab = valores[0].map(String);
+  const idx = campos.map(c => cab.indexOf(c));
+  return valores.slice(1).filter(l => l.some(x => x !== '')).map(l => {
+    const o = {};
+    campos.forEach((c, i) => {
+      if (idx[i] < 0) return;
+      const x = l[idx[i]];
+      o[c] = x instanceof Date ? x.toISOString() : x;
+    });
+    return o;
+  });
+}
+
+/** Devolve a foto (ou a miniatura) como data URL. Só serve arquivos registrados na aba Fotos. */
+function painelFoto(senha, id, miniatura) {
+  checarSenhaPainel(senha);
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Fotos');
+  const links = aba ? aba.getDataRange().getValues().map(l => l.join(' ')).join('\n') : '';
+  if (!id || links.indexOf(id) < 0) throw new Error('Foto não encontrada na planilha');
+  const arquivo = DriveApp.getFileById(id);
+  let blob = miniatura ? arquivo.getThumbnail() : null;
+  if (!blob) blob = arquivo.getBlob();
+  return 'data:' + (blob.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes());
 }
 
 function salvarVistoria(ss, d) {

@@ -48,6 +48,19 @@ Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha
 
 > Ao alterar o script depois, use **Implantar > Gerenciar implantações > Editar > Nova versão** para manter o mesmo URL.
 
+## Painel de campo (BI em tempo real)
+
+O mesmo Apps Script serve um painel web que lê a planilha a cada 30 segundos: cadastros realizados, completos e com pendências, fotos enviadas, equipes ativas, gráficos por dia, por vistoriador e por situação, e um mapa (satélite ou OpenStreetMap) com as parcelas, a última posição de cada equipe e as fotos. Clicar numa foto abre a imagem com as coordenadas, a data, a distância até o ponto da parcela e os demais metadados.
+
+1. No editor do Apps Script, clique em **+ > HTML**, dê o nome `Painel` e cole o conteúdo de `apps-script/Painel.html`.
+2. Em `Code.gs`, troque `SENHA_PAINEL` por uma senha só para quem acompanha o campo.
+3. Publique uma nova versão (**Implantar > Gerenciar implantações > Editar > Nova versão**).
+4. Abra o URL do App da Web (o mesmo que está no app, terminando em `/exec`) no navegador e informe a senha do painel.
+
+O painel não exibe CPF, RG, telefones nem outros dados pessoais sensíveis. As fotos só são servidas se estiverem registradas na aba Fotos. A posição das equipes é a do último envio (vistoria ou foto), e não um rastreamento contínuo.
+
+![Painel de campo](docs/painel/painel_desktop.png)
+
 ## Base de parcelas
 
 Em Configurações > Base de parcelas, importe um CSV como [`docs/modelo_base_parcelas.csv`](docs/modelo_base_parcelas.csv) (separador `;`). Colunas: uf, municipio, assentamento, cod_gleba, parcela, nome_lote, beneficiario_original, cpf, processo, area_ha, titulo, matricula.
