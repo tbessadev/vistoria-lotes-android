@@ -83,6 +83,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}
 table.t th{text-align:left;color:var(--tx2);font-weight:600;border-bottom:1px solid var(--borda);padding:8px 6px;position:sticky;top:0;background:#fff}
 table.t td{border-bottom:1px solid var(--grade);padding:7px 6px}
 table.t tr:hover td{background:#FBF8F3;cursor:pointer}
+.bpdf{font:inherit;font-size:11.5px;font-weight:600;border:1px solid var(--oliva);color:var(--oliva);background:#fff;border-radius:6px;padding:4px 9px;cursor:pointer;white-space:nowrap}.bpdf:hover{background:var(--oliva);color:#fff}.bpdf[disabled]{opacity:.6;cursor:wait}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
 .tag.ok{background:#E6F2E7;color:var(--ok)}
 .tag.pend{background:#FFF1DC;color:var(--aviso)}
@@ -421,7 +422,7 @@ function popVist(v) {
    <div class="m">Vistoriador(a): ${esc(v.pesquisador || '–')}</div>
    <div class="m">${fmtDH(quandoV(v))} · ${+v.n_fotos || 0} foto(s)</div>
    <div style="margin-top:6px"><span class="tag ${ok ? 'ok' : 'pend'}">${ok ? '✓ Completa' : '! ' + (+v.n_pendencias || 0) + ' pendência(s)'}</span></div>
-   ${num(v.latitude) != null ? `<button onclick="irPara(${num(v.latitude)},${num(v.longitude)})">Ver fotos no mapa</button> ` : ''}${v.pasta_fotos ? `<button onclick="window.open('${esc(v.pasta_fotos)}','_blank')">Pasta de fotos no Drive</button>` : ''}</div>`;
+   ${v.pdf || !GAS ? `<button onclick="baixarPdf('${esc(v.uuid)}')">Baixar PDF</button> ` : ''}${num(v.latitude) != null ? `<button onclick="irPara(${num(v.latitude)},${num(v.longitude)})">Ver fotos no mapa</button> ` : ''}${v.pasta_fotos ? `<button onclick="window.open('${esc(v.pasta_fotos)}','_blank')">Pasta de fotos no Drive</button>` : ''}</div>`;
 }
 function popFoto(f) {
   return `<div class="pop"><div class="im" id="pi-${esc(f.uuid_foto)}" style="${cacheImg[f.uuid_foto + ':m'] ? `background-image:url('${cacheImg[f.uuid_foto + ':m']}')` : ''}"></div>
@@ -484,9 +485,32 @@ function galeria(fs) {
 function tabela(vs) {
   const l = vs.slice().sort((a, b) => (quandoV(b) || 0) - (quandoV(a) || 0));
   $('tCont').textContent = '· ' + l.length + ' no filtro (tabela dos dados dos gráficos)';
-  $('tab').innerHTML = '<tr><th>Parcela</th><th>Assentamento</th><th>Ocupante</th><th>Vistoriador(a)</th><th>Situação financeira</th><th>Fotos</th><th>Status</th><th>Data</th></tr>' +
+  $('tab').innerHTML = '<tr><th>Parcela</th><th>Assentamento</th><th>Ocupante</th><th>Vistoriador(a)</th><th>Situação financeira</th><th>Fotos</th><th>Status</th><th>Data</th><th>Ficha</th></tr>' +
     l.map(v => { const ok = String(v.status).toLowerCase() === 'completa'; const la = num(v.latitude), lo = num(v.longitude);
-      return `<tr ${la != null ? `onclick="irPara(${la},${lo})"` : ''}><td><b>${esc(v.parcela)}</b>${v.nome_lote ? ' · ' + esc(v.nome_lote) : ''}</td><td>${esc(v.assentamento)}</td><td>${esc(v.ocu_nome || v.ben_nome || '–')}</td><td>${esc(v.pesquisador || '–')}</td><td>${esc(v.debitos || '–')}</td><td>${+v.n_fotos || 0}</td><td><span class="tag ${ok ? 'ok' : 'pend'}">${ok ? '✓ Completa' : '! ' + (+v.n_pendencias || 0) + ' pend.'}</span></td><td>${fmtDH(quandoV(v))}</td></tr>`; }).join('');
+      return `<tr ${la != null ? `onclick="irPara(${la},${lo})"` : ''}><td><b>${esc(v.parcela)}</b>${v.nome_lote ? ' · ' + esc(v.nome_lote) : ''}</td><td>${esc(v.assentamento)}</td><td>${esc(v.ocu_nome || v.ben_nome || '–')}</td><td>${esc(v.pesquisador || '–')}</td><td>${esc(v.debitos || '–')}</td><td>${+v.n_fotos || 0}</td><td><span class="tag ${ok ? 'ok' : 'pend'}">${ok ? '✓ Completa' : '! ' + (+v.n_pendencias || 0) + ' pend.'}</span></td><td>${fmtDH(quandoV(v))}</td><td>${botaoPdf(v)}</td></tr>`; }).join('');
+}
+
+// ---------------- ficha PDF ----------------
+function botaoPdf(v) {
+  if (!v.pdf && GAS) return '<span style="color:var(--tx2);font-size:11.5px" data-tip="A ficha chega quando o app sincroniza esta vistoria (versão 1.0.9 ou mais nova)">aguardando</span>';
+  return `<button class="bpdf" id="pdf-${esc(v.uuid)}" onclick="event.stopPropagation();baixarPdf('${esc(v.uuid)}')">⬇ PDF</button>`;
+}
+function salvarArquivo(nome, base64) {
+  const bin = atob(base64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+  const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function baixarPdf(uuid) {
+  const v = DADOS.vistorias.find(x => x.uuid === uuid); if (!v) return;
+  if (!GAS) { toast('Na demonstração não há fichas reais; no painel publicado o PDF é baixado da pasta da parcela.'); return; }
+  const b = document.getElementById('pdf-' + uuid); if (b) { b.disabled = true; b.textContent = 'Baixando…'; }
+  const fim = () => { if (b) { b.disabled = false; b.textContent = '⬇ PDF'; } };
+  google.script.run
+    .withSuccessHandler(r => { fim(); salvarArquivo(r.nome, r.base64); toast('Ficha da parcela ' + v.parcela + ' baixada'); })
+    .withFailureHandler(e => { fim(); toast('Não foi possível baixar: ' + (e && e.message || e)); if (v.pdf) window.open(v.pdf, '_blank'); })
+    .painelPdf(SENHA, idDrive(v.pdf));
 }
 
 // ---------------- dicas e avisos ----------------

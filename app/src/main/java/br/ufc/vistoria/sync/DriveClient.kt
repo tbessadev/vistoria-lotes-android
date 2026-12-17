@@ -64,7 +64,7 @@ class DriveClient(private val url: String, private val token: String) {
      * Envia uma linha da planilha: dados de controle + todas as respostas do questionário,
      * com os nomes de coluna padronizados (chaves do formulário).
      */
-    fun enviarVistoria(v: Vistoria, nFotos: Int, pendencias: List<String>) {
+    fun enviarVistoria(v: Vistoria, nFotos: Int, pendencias: List<String>, pdf: String = "") {
         val r = Form.efetivas(Dados.ler(v.dados))
         val d = JSONObject()
             .put("uuid", v.uuid)
@@ -82,6 +82,7 @@ class DriveClient(private val url: String, private val token: String) {
             .put("inicio", iso(v.criadoEm))
             .put("termino", v.terminoEm?.let { iso(it) } ?: "")
             .put("atualizado_em", iso(v.atualizadoEm))
+            .put("pdf", pdf)
         // Respostas na ordem do formulário, já formatadas (CPF, datas, códigos).
         val tipos = Form.TODOS.filterIsInstance<Texto>().associate { it.key to it.tipo }
         Form.chaves().forEach { k ->
@@ -102,6 +103,18 @@ class DriveClient(private val url: String, private val token: String) {
             )
         }
         post(JSONObject().put("acao", "historico").put("itens", arr))
+    }
+
+    /** Envia a ficha PDF da vistoria para a pasta da parcela no Drive e retorna o link. */
+    fun enviarPdf(v: Vistoria, arquivo: File): String {
+        val d = JSONObject()
+            .put("uuid_vistoria", v.uuid)
+            .put("assentamento", v.assentamento)
+            .put("lote", v.numeroLote)
+            .put("nome_lote", v.nomeLote)
+            .put("nome", arquivo.name)
+            .put("base64", Base64.encodeToString(arquivo.readBytes(), Base64.NO_WRAP))
+        return post(JSONObject().put("acao", "pdf").put("dados", d)).optString("url", "")
     }
 
     /** Retorna o link da foto no Drive. */

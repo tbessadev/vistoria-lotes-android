@@ -15,6 +15,7 @@ import br.ufc.vistoria.data.Dados
 import br.ufc.vistoria.data.Form
 import br.ufc.vistoria.data.Prefs
 import br.ufc.vistoria.data.Status
+import br.ufc.vistoria.pdf.PdfVistoria
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -42,7 +43,12 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 }
                 val r = Dados.ler(v.dados)
                 val pend = Form.pendencias(r, v.lat != null, fotos.groupBy({ it.categoria }, { it.legenda })).map { it.texto }
-                client.enviarVistoria(v, fotos.size, pend)
+                // Ficha PDF (a mesma do botão Exportar PDF) vai para a pasta da parcela; falha aqui não impede o envio dos dados.
+                val pdf = try {
+                    val arq = PdfVistoria.gerar(applicationContext, v, fotos)
+                    client.enviarPdf(v, arq).also { arq.delete() }
+                } catch (e: Exception) { "" }
+                client.enviarVistoria(v, fotos.size, pend, pdf)
                 // Só marca como sincronizada se não foi editada durante o envio.
                 dao.marcarSincronizada(v.id, v.atualizadoEm, Status.SINCRONIZADO, System.currentTimeMillis())
             } catch (e: Exception) {

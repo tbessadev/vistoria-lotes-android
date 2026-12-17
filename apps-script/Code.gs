@@ -41,6 +41,8 @@ function doPost(e) {
         return resposta({ ok: true });
       case 'foto':
         return resposta({ ok: true, url: salvarFoto(ss, req.dados) });
+      case 'pdf':
+        return resposta({ ok: true, url: salvarPdf(req.dados) });
       case 'historico':
         salvarHistorico(ss, req.itens || []);
         return resposta({ ok: true });
@@ -68,7 +70,7 @@ function doGet() {
 // ---------------------------------------------------------------------------------------------
 const CAMPOS_PAINEL_VISTORIA = ['uuid', 'status', 'n_pendencias', 'uf', 'municipio', 'assentamento', 'parcela', 'nome_lote',
   'latitude', 'longitude', 'precisao_m', 'n_fotos', 'pasta_fotos', 'inicio', 'termino', 'atualizado_em', 'recebido_em',
-  'pesquisador', 'vistoriador_id', 'ben_nome', 'ocu_nome', 'ocu_mesmo', 'debitos', 'moradia', 'prod_agricola', 'concluida'];
+  'pesquisador', 'vistoriador_id', 'ben_nome', 'ocu_nome', 'ocu_mesmo', 'debitos', 'moradia', 'prod_agricola', 'concluida', 'pdf'];
 const CAMPOS_PAINEL_FOTO = ['uuid_foto', 'uuid_vistoria', 'assentamento', 'lote', 'categoria', 'ordem', 'legenda',
   'latitude', 'longitude', 'tirada_em', 'arquivo', 'link', 'recebido_em'];
 
@@ -103,6 +105,17 @@ function lerAbaPainel(ss, nome, campos) {
     });
     return o;
   });
+}
+
+/** Devolve a ficha PDF de uma vistoria (só arquivos registrados na coluna "pdf" da aba Vistorias). */
+function painelPdf(senha, id) {
+  checarSenhaPainel(senha);
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Vistorias');
+  const valores = aba ? aba.getDataRange().getValues() : [[]];
+  const col = valores[0].map(String).indexOf('pdf');
+  if (!id || col < 0 || !valores.some(l => String(l[col]).indexOf(id) >= 0)) throw new Error('Ficha PDF não encontrada na planilha');
+  const arquivo = DriveApp.getFileById(id);
+  return { nome: arquivo.getName(), base64: Utilities.base64Encode(arquivo.getBlob().getBytes()) };
 }
 
 /** Devolve a foto (ou a miniatura) como data URL. Só serve arquivos registrados na aba Fotos. */
@@ -170,6 +183,17 @@ function salvarFoto(ss, d) {
     longitude: d.longitude === null ? '' : d.longitude, tirada_em: d.tirada_em, arquivo: arquivo.getName(),
     link: arquivo.getUrl(), recebido_em: new Date() };
   aba.appendRow(cab.map(c => valores[c] === undefined ? '' : valores[c]));
+  return arquivo.getUrl();
+}
+
+/** Grava a ficha PDF na pasta da parcela, substituindo a versão anterior da mesma vistoria. */
+function salvarPdf(d) {
+  const pasta = pastaLote(d.assentamento, d.lote, d.nome_lote);
+  const nome = (d.nome || ('Ficha parcela ' + d.lote + '.pdf')).replace(/[\\/:*?"<>|]/g, '_');
+  const antigos = pasta.getFilesByName(nome);
+  while (antigos.hasNext()) antigos.next().setTrashed(true);
+  const arquivo = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(d.base64), 'application/pdf', nome));
+  arquivo.setDescription('Ficha de vistoria · ' + d.uuid_vistoria);
   return arquivo.getUrl();
 }
 

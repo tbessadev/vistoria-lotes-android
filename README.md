@@ -50,7 +50,7 @@ Cada técnico usa o mesmo URL e senha; todos os dados vão para a mesma planilha
 
 ## Painel de campo (BI em tempo real)
 
-O mesmo Apps Script serve um painel web que lê a planilha a cada 30 segundos: cadastros realizados, completos e com pendências, fotos enviadas, equipes ativas, gráficos por dia, por vistoriador e por situação, e um mapa (satélite ou OpenStreetMap) com as parcelas, a última posição de cada equipe e as fotos. Clicar numa foto abre a imagem com as coordenadas, a data, a distância até o ponto da parcela e os demais metadados.
+O mesmo Apps Script serve um painel web que lê a planilha a cada 30 segundos: cadastros realizados, completos e com pendências, fotos enviadas, equipes ativas, gráficos por dia, por vistoriador e por situação, e um mapa (satélite ou OpenStreetMap) com as parcelas, a última posição de cada equipe e as fotos. Clicar numa foto abre a imagem com as coordenadas, a data, a distância até o ponto da parcela e os demais metadados. Cada cadastro tem o botão **PDF**, que baixa a ficha de vistoria: o app gera a ficha (a mesma do Exportar PDF) e a envia para a pasta da parcela a cada sincronização (a partir da versão 1.0.9).
 
 1. No editor do Apps Script, clique em **+ > HTML**, dê o nome `Painel` e cole o conteúdo de `apps-script/Painel.html`.
 2. Em `Code.gs`, troque `SENHA_PAINEL` por uma senha só para quem acompanha o campo.
