@@ -106,7 +106,7 @@ fun AberturaScreen(concluir: () -> Unit) {
                     translationY = (1f - titulo.value) * 40f
                 },
             ) {
-                Text("Vistoria de Lotes", color = OlivaEscuro, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("Diagnóstico Ocupacional", color = OlivaEscuro, fontSize = 26.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                 Text(
                     "Supervisão ocupacional em campo · TED INCRA/UFC",
                     color = Oliva, fontSize = 13.sp, textAlign = TextAlign.Center,

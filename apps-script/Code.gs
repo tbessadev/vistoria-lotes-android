@@ -1,10 +1,10 @@
 /**
- * Vistoria de Lotes: recebe os dados do app Android e grava no Google Drive.
+ * Diagnóstico Ocupacional (antigo Vistoria de Lotes): recebe os dados do app Android e grava no Google Drive.
  *
  * - Cada vistoria vira (ou atualiza) uma linha na aba "Vistorias" desta planilha, com uma coluna
  *   para cada pergunta do questionário de cadastro do INCRA (colunas novas são criadas sozinhas).
  * - As alterações feitas em cada vistoria vão para a aba "Historico".
- * - Cada foto vai para a pasta  Fotos Vistoria de Lotes / <Assentamento> / Lote <nº> - <nome>
+ * - Cada foto vai para a pasta  Fotos Diagnóstico Ocupacional (ou a pasta já criada antes) / <Assentamento> / Lote <nº> - <nome>
  *   e ganha uma linha na aba "Fotos" com o link.
  *
  * - Abrir o URL do App da Web no navegador mostra o Painel de campo (Painel.html), em tempo real.
@@ -16,7 +16,7 @@
 const SENHA = 'troque-esta-senha';
 // Senha para abrir o Painel de campo (pode ser diferente da senha de envio; passe só a quem acompanha o campo).
 const SENHA_PAINEL = 'troque-a-senha-do-painel';
-const PASTA_RAIZ = 'Fotos Vistoria de Lotes';
+const PASTA_RAIZ = 'Fotos Diagnóstico Ocupacional';
 
 // Colunas fixas iniciais; as demais (respostas do questionário) são criadas automaticamente,
 // na ordem em que o app envia, sempre que surgir um campo novo.
@@ -59,7 +59,7 @@ function doPost(e) {
 /** Abrir o URL do App da Web no navegador mostra o Painel de campo (arquivo Painel.html). */
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Painel')
-    .setTitle('Painel de campo · Vistoria de Lotes')
+    .setTitle('Painel de campo · Diagnóstico Ocupacional')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

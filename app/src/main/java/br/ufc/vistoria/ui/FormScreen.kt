@@ -43,6 +43,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
+import br.ufc.vistoria.data.Transferencia
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -294,6 +298,28 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
         }
     }
 
+    fun exportarRascunho() {
+        if (alterado || id == 0L) { scope.launch { snack.showSnackbar("Salve a vistoria antes de exportar.") }; return }
+        scope.launch {
+            try {
+                val arq = withContext(Dispatchers.IO) {
+                    val v = dao.vistoria(id) ?: error("Vistoria não encontrada")
+                    Transferencia.exportar(ctx, v, dao.fotos(id), prefs.tecnico)
+                }
+                val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", arq)
+                val enviar = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, "Vistoria para continuar: " + arq.nameWithoutExtension.replace('_', ' '))
+                    putExtra(Intent.EXTRA_TEXT, "Abra o app Diagnóstico Ocupacional, toque em ⋮ > Importar vistoria e escolha este arquivo.")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(enviar, "Enviar vistoria para outro vistoriador"))
+            } catch (e: Exception) {
+                snack.showSnackbar("Não foi possível exportar: ${e.message}")
+            }
+        }
+    }
+
     BackHandler(enabled = cameraCategoria == null) {
         when {
             etapa in 1 until nEtapas -> etapa--
@@ -336,7 +362,14 @@ fun FormScreen(id: Long, voltar: () -> Unit) {
                             }
                         },
                         actions = {
-                            if (id != 0L) TextButton(onClick = { exportarPdf() }) { Text("PDF") }
+                            if (id != 0L) {
+                                var menu by remember { mutableStateOf(false) }
+                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Mais opções") }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(text = { Text("Gerar ficha PDF") }, onClick = { menu = false; exportarPdf() })
+                                    DropdownMenuItem(text = { Text("Exportar para outro vistoriador") }, onClick = { menu = false; exportarRascunho() })
+                                }
+                            }
                             if (id != 0L) IconButton(onClick = { confirmarExclusao = true }) { Icon(Icons.Filled.Delete, "Excluir vistoria") }
                         },
                     )

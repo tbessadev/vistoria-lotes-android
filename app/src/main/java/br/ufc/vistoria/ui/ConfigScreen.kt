@@ -170,7 +170,7 @@ fun ConfigScreen(voltar: () -> Unit) {
             HorizontalDivider(Modifier.padding(top = 12.dp))
             Text("Sobre", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Vistoria de Lotes · versão ${BuildConfig.VERSION_NAME}\n" +
+                "Diagnóstico Ocupacional · versão ${BuildConfig.VERSION_NAME}\n" +
                     "Desenvolvido por Tiago Bessa Aragão\ntiago.bessaz@gmail.com",
                 style = MaterialTheme.typography.bodyMedium,
             )

@@ -1,4 +1,4 @@
-# Vistoria de Lotes (Android) · Projeto Pertencer
+# Diagnóstico Ocupacional (Android, antigo Vistoria de Lotes) · Projeto Pertencer
 
 App de campo do **Projeto Pertencer – Regularização e Titulação da Terra** (TED INCRA/UFC, Departamento de Geografia), para apoiar a supervisão ocupacional e o cadastro das parcelas nos projetos de assentamento do Ceará.
 
@@ -60,6 +60,10 @@ O mesmo Apps Script serve um painel web que lê a planilha a cada 30 segundos: c
 O painel não exibe CPF, RG, telefones nem outros dados pessoais sensíveis. As fotos só são servidas se estiverem registradas na aba Fotos. A posição das equipes é a do último envio (vistoria ou foto), e não um rastreamento contínuo.
 
 ![Painel de campo](docs/painel/painel_desktop.png)
+
+## Continuar uma vistoria em outro aparelho
+
+Na vistoria salva, toque em **⋮ > Exportar para outro vistoriador**: o app gera um arquivo `.zip` com as respostas, o GPS e as fotos, para enviar por WhatsApp, e-mail ou Drive. No outro celular, na lista de vistorias, toque em **⋮ > Importar vistoria de outro vistoriador** e escolha o arquivo. A vistoria abre como rascunho, com o mesmo identificador (a planilha continua com uma única linha). Se ela já existir no aparelho, é substituída pela versão importada.
 
 ## Base de parcelas
 

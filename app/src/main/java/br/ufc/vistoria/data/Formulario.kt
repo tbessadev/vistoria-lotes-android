@@ -152,6 +152,11 @@ object Form {
                 Texto("assentamento", "Nome do assentamento (PA) ou gleba", obrig = SEMPRE),
                 Texto("cod_gleba", "Código do PA / gleba (SIPRA), se houver"),
                 Texto("parcela", "Número da parcela / lote", obrig = SEMPRE),
+                Unica("fracionamento", "Houve fracionamento?", SIM_NAO, obrig = SEMPRE),
+                Texto(
+                    "fracionamento_id", "Identificação do fracionamento (números ou letras)",
+                    obrig = eq("fracionamento", "Sim"), dica = "Ex.: 127-A, 127-B ou 2", se = eq("fracionamento", "Sim"),
+                ),
                 Texto("nome_lote", "Nome da parcela / lote, se houver"),
                 Unica("id_provisoria", "A parcela é de identificação provisória (não consta na base)?", SIM_NAO),
             ),

@@ -26,18 +26,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
           mkdir -p saida
-          cp app/build/outputs/apk/release/app-release.apk saida/vistoria-lotes-v1.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk saida/diagnostico-ocupacional-v1.0.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: vistoria-lotes-apk
+          name: diagnostico-ocupacional-apk
           path: saida/*.apk
 
       - name: Publicar versão
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Vistoria de Lotes v1.0.${{ github.run_number }}
+          name: Diagnóstico Ocupacional v1.0.${{ github.run_number }}
           body: |
             APK para instalar no celular Android. Baixe o arquivo .apk abaixo pelo celular e abra para instalar
             (pode ser preciso permitir "instalar apps desconhecidos").

@@ -21,6 +21,17 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.rememberCoroutineScope
+import br.ufc.vistoria.data.Transferencia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +74,23 @@ import java.util.Locale
 fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
     val ctx = LocalContext.current
     val dao = remember { AppDatabase.get(ctx).dao() }
+    val escopo = rememberCoroutineScope()
+    val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        escopo.launch {
+            try {
+                val r = withContext(Dispatchers.IO) { Transferencia.importar(ctx, uri, Prefs(ctx).tecnico) }
+                Toast.makeText(
+                    ctx,
+                    "Parcela ${r.parcela} ${if (r.atualizada) "atualizada" else "importada"} com ${r.nFotos} foto(s). Continue o preenchimento.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                abrir(r.vistoriaId)
+            } catch (e: Exception) {
+                Toast.makeText(ctx, "Não foi possível importar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val lista by dao.resumos().collectAsState(initial = emptyList())
     val pendentes by dao.contarPendentes().collectAsState(initial = 0)
     val sincronizando by remember { SyncWorker.emAndamento(ctx) }.collectAsState(initial = false)
@@ -87,7 +115,7 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Vistorias de lotes")
+                        Text("Diagnóstico Ocupacional")
                         Text("Projeto Pertencer · TED INCRA/UFC", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
                     }
                 },
@@ -105,7 +133,15 @@ fun ListaScreen(abrir: (Long) -> Unit, config: () -> Unit, sobre: () -> Unit) {
                             Icon(Icons.Filled.Refresh, contentDescription = "Sincronizar agora")
                         }
                     }
-                    IconButton(onClick = sobre) { Icon(Icons.Filled.Info, contentDescription = "Sobre o Projeto Pertencer") }
+                    var menu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Mais opções") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Importar vistoria de outro vistoriador") },
+                            onClick = { menu = false; importar.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed", "*/*")) },
+                        )
+                        DropdownMenuItem(text = { Text("Sobre o Projeto Pertencer") }, onClick = { menu = false; sobre() })
+                    }
                     IconButton(onClick = config) { Icon(Icons.Filled.Settings, contentDescription = "Configurações") }
                 },
             )

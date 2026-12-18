@@ -130,7 +130,7 @@ object PdfVistoria {
         fun rodape() {
             ph.reset(); ph.isAntiAlias = true
             ph.color = CINZA; ph.textSize = 8f
-            c.drawText("Gerado pelo app Vistoria de Lotes v${BuildConfig.VERSION_NAME} em ${fmt.format(Date())}", M, H - 20f, ph)
+            c.drawText("Gerado pelo app Diagnóstico Ocupacional v${BuildConfig.VERSION_NAME} em ${fmt.format(Date())}", M, H - 20f, ph)
             val t = "Página $n"
             c.drawText(t, W - M - ph.measureText(t), H - 20f, ph)
         }

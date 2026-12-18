@@ -131,7 +131,7 @@ object Imagens {
             ex.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, d)
             ex.setAttribute(ExifInterface.TAG_DATETIME, d)
             ex.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, linhas(c).joinToString(" | "))
-            ex.setAttribute(ExifInterface.TAG_SOFTWARE, "Vistoria de Lotes")
+            ex.setAttribute(ExifInterface.TAG_SOFTWARE, "Diagnóstico Ocupacional")
             ex.saveAttributes()
         } catch (e: Exception) {
             // Metadados são um extra; a foto já está salva.

@@ -23,6 +23,9 @@ interface VistoriaDao {
     @Query("SELECT * FROM vistorias WHERE id = :id")
     suspend fun vistoria(id: Long): Vistoria?
 
+    @Query("SELECT * FROM vistorias WHERE uuid = :uuid LIMIT 1")
+    suspend fun porUuid(uuid: String): Vistoria?
+
     @Query("SELECT * FROM vistorias WHERE status = :status")
     suspend fun porStatus(status: String): List<Vistoria>
 
