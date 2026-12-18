@@ -193,20 +193,22 @@ object PdfVistoria {
             y += 6f
         }
 
+        /** Rótulo à esquerda (quebra dentro da coluna) e valor em negrito à direita, sem sobreposição. */
         fun campo(rotulo: String, valor: String) {
             val tam = 10.5f
-            val col = 150f
+            val col = 170f
+            val passo = tam * 1.45f
             p.reset(); p.isAntiAlias = true; p.textSize = tam
+            val rotulos = quebrar(rotulo, col - 10f)
+            p.typeface = Typeface.DEFAULT_BOLD
             val linhas = quebrar(valor.ifBlank { "—" }, W - 2 * M - col)
-            garantir(linhas.size * tam * 1.45f)
+            val n = maxOf(rotulos.size, linhas.size)
+            garantir(n * passo)
             p.color = CINZA; p.typeface = Typeface.DEFAULT
-            c.drawText(rotulo, M, y + tam, p)
+            rotulos.forEachIndexed { i, l -> c.drawText(l, M, y + tam + i * passo, p) }
             p.color = 0xFF202124.toInt(); p.typeface = Typeface.DEFAULT_BOLD
-            linhas.forEach { l ->
-                y += tam
-                c.drawText(l, M + col, y, p)
-                y += tam * 0.45f
-            }
+            linhas.forEachIndexed { i, l -> c.drawText(l, M + col, y + tam + i * passo, p) }
+            y += n * passo
         }
 
         fun assinaturas(entrevistado: String, vistoriador: String) {
